@@ -177,14 +177,16 @@ paths:
                 status: Unprocessable Content
                 message: Invalid payload.
         '429':
-          description: Too Many Requests — rate limit exceeded for this ID number.
+          description: >-
+            Too Many Requests — this ID number is blocked after too many requests for it. Clear the block with `POST /v3/services/id_number_rate_limit_reset`.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
               example:
                 status: Too Many Requests
-                message: Rate limit exceeded. Please try again later.
+                message: >-
+                  This ID number has been blocked due to multiple submissions. Please use the designated endpoint to reactivate it.
         '500':
           description: Internal Server Error
           content:
