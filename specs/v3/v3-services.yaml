@@ -14,10 +14,12 @@ info:
   version: 1.0.0
   description: |
     Reference endpoints that return configuration and status data: bank codes, supported ID types,
-    supported documents, and ID type availability status.
+    supported documents, and ID type availability status. Also the endpoint that clears the
+    rate limit block on an ID number.
 
-    Most endpoints do not require authentication. The `GET /v3/services/id_status` endpoint
-    requires a JWT token passed in the `SmileID-Token` header.
+    Most endpoints do not require authentication. The `GET /v3/services/id_status` and
+    `POST /v3/services/id_number_rate_limit_reset` endpoints require a JWT token passed in the
+    `SmileID-Token` header.
 components:
   parameters:
     CountryFilter:
@@ -233,6 +235,43 @@ components:
         status:
           type: string
           description: HTTP status text (e.g. "Bad Request", "Unauthorized").
+    RateLimitResetRequest:
+      type: object
+      required:
+        - country
+        - id_type
+        - id_number
+      properties:
+        country:
+          type: string
+          description: |
+            ISO 3166-1 alpha-2 code of the country that issued the ID. Send the same country
+            as the blocked request.
+          example: NG
+        id_type:
+          type: string
+          description: The ID type code of the blocked ID number. Send the same ID type as the blocked request.
+          example: BVN
+        id_number:
+          type: string
+          description: |
+            The blocked ID number. Letter case, spaces and hyphens do not matter: they are
+            ignored when the number is matched.
+          example: '00000000000'
+    RateLimitResetResponse:
+      type: object
+      required:
+        - message
+        - status
+      properties:
+        message:
+          type: string
+          description: Confirmation that the count for the ID number was cleared.
+          example: Rate limit reset successful
+        status:
+          type: string
+          description: HTTP status text.
+          example: OK
 tags:
   - name: Services
 paths:
@@ -524,3 +563,124 @@ paths:
               example:
                 message: Invalid token
                 status: Unauthorized
+  /v3/services/id_number_rate_limit_reset:
+    post:
+      operationId: resetIdNumberRateLimit
+      tags:
+        - Services
+      summary: Reset the rate limit for an ID number
+      description: |
+        Clears the rate limit block on one ID number, so the next verification request for
+        it is processed normally.
+
+        Smile ID counts the requests you make for the same ID number (per ID type and
+        country). When the count reaches the limit, every product that looks up the ID
+        number rejects further requests for it with a `429` and the message
+        `This ID number has been blocked due to multiple submissions. Please use the designated endpoint to reactivate it.`
+        Repeated requests for one ID number usually come from fraud or a misconfigured
+        integration, so only reset a number when you know the requests are genuine.
+
+        The limits are:
+
+        | Environment | Requests counted before the block | Count is kept for |
+        | ----------- | --------------------------------- | ----------------- |
+        | Production  | 30                                | 3 days after the most recent counted request |
+        | Sandbox     | 100                               | 2 hours after the most recent counted request |
+
+        A request is counted when the ID authority answers the lookup, whether or not it
+        finds the ID number. When the count is no longer kept, it starts again from zero and
+        the block lifts without a reset. Smile ID may change these limits at any time.
+
+        - The reset applies to your own account only. The partner is taken from the token,
+          not from the request body.
+        - The reset restarts the count at zero. It does not exempt the ID number: the number
+          is blocked again if the limit is reached again.
+        - The request succeeds whether or not the ID number was blocked, so a `200` does not
+          tell you that a block existed.
+        - Sandbox and production keep separate counts. To clear a production block, call the
+          production server with a token made from production credentials.
+
+        Requires a JWT token from `POST /v3/token` that is not bound to a product. A token
+        created with a `product`, and a Smile Link session token, are refused with `403`.
+      security:
+        - SmileIDToken: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RateLimitResetRequest'
+            example:
+              country: NG
+              id_type: BVN
+              id_number: '00000000000'
+      responses:
+        '200':
+          description: The count for the ID number was cleared.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitResetResponse'
+              example:
+                message: Rate limit reset successful
+                status: OK
+        '400':
+          description: Bad request – a required field is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdStatusErrorResponse'
+              examples:
+                missingCountry:
+                  summary: Country missing
+                  value:
+                    message: '"country" is required'
+                    status: Bad Request
+                missingIdType:
+                  summary: ID type missing
+                  value:
+                    message: '"id_type" is required'
+                    status: Bad Request
+                missingIdNumber:
+                  summary: ID number missing
+                  value:
+                    message: '"id_number" is required'
+                    status: Bad Request
+        '401':
+          description: Authentication failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdStatusErrorResponse'
+              example:
+                message: Invalid token
+                status: Unauthorized
+        '403':
+          description: |
+            Forbidden – the token is bound to a product or is a Smile Link session token, or
+            the request came from an IP address that is not on your allowlist.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdStatusErrorResponse'
+              example:
+                message: This token cannot reset rate limits. Use a token without a product.
+                status: Forbidden
+        '415':
+          description: Unsupported Media Type – the request must be multipart/form-data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdStatusErrorResponse'
+              example:
+                message: Unsupported Media Type. Required Content-Type is multipart/form-data
+                status: Unsupported Media Type
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdStatusErrorResponse'
+              example:
+                message: An unexpected error occurred. Please try again or contact support.
+                status: Internal Server Error
