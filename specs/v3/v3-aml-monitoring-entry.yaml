@@ -237,11 +237,13 @@ components:
             example: J. Doe
         search_existing_user:
           type: boolean
+          x-smile-sdk-description: "When set, reuses the name (and birth year) from the user's prior Biometric KYC or Document Verification enrollment. Requires `user_id`, and that user must be an enrollee of this partner with a prior KYC record carrying a usable name and country — otherwise the request is rejected with a 404."
           description: >-
             When set, reuses the name (and birth year) from the user's prior Biometric KYC or Document Verification enrollment. Requires `user_id` (or the User-ID header), and that user must be an enrollee of this partner with a prior KYC record carrying a usable name and country — otherwise the request is rejected with a 404.
           example: false
         user_id:
           type: string
+          x-smile-sdk-description: 'Partner-provided user identifier. Optional, but required when `search_existing_user` is true.'
           description: >-
             Partner-provided user identifier. Optional, but required in the body when `search_existing_user` is true; the User-ID header and token only have to agree with it.
           example: user_01h8x9y2z3a4b5c6d7e8f9g0h1

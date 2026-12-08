@@ -54,6 +54,7 @@ paths:
                     Optional partner-provided user identifier. Required when use_enrolled_image or allow_new_enroll is true.
                 partner_params:
                   type: object
+                  x-smile-sdk-exclude: true
                   additionalProperties:
                     type: string
                   description: Key-value metadata for partner reference.
@@ -89,6 +90,7 @@ paths:
                     Grants the session's job permission to re-enrol the user: when the job passes, its selfie replaces the user's enrolled selfie. Requires user_id, and the user must already be enrolled with a selfie on file: otherwise the job ends with status error and reason no_enrolled_user_found or no_enrolled_photo. Only true has an effect. Only this request can grant it — a value sent on the job itself is discarded. Without it, an enrolled user's selfie is never replaced. Applies to SmartSelfie Registration, SmartSelfie Compare, Biometric KYC, Document Verification and Residency Document Verification. Cannot be true together with use_enrolled_image: a request with both is rejected with 400.
                 payload:
                   type: object
+                  x-smile-sdk-exclude: true
                   description: >-
                     Optional identity and consent fields to bind into the token. PII fields (id_number, given_names, last_name, email, phone_number) are validated, then replaced with opaque `pii_`-prefixed references — the issued JWT never carries raw PII. country, id_type and the consent fields stay in the clear, and callback_url is replaced by a resolvable `callback_`-prefixed id. Downstream v3 endpoints inject these fields server-side, overriding any matching fields in the request body, so data bound to the token cannot be altered by the client. Fields provided here make the corresponding request body fields optional on downstream endpoints; GET /v3/services/config lists them as `token_provided_fields`. Consent takes the same nested object the v3 entry endpoints accept, and all four of its fields are required when you send it — an incomplete consent object is rejected with 400 naming the field that is missing.
                   properties:

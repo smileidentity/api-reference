@@ -241,6 +241,7 @@ paths:
                 status: Unsupported Media Type
                 message: Unsupported Media Type. Required Content-Type is multipart/form-data
         '422':
+          x-smile-sdk-description: 'Unprocessable Content. Returned only for requests that carry the encrypted package a Smile ID mobile or web SDK produces, which server-side SDKs do not send.'
           description: >-
             Unprocessable Content — the encrypted SDK package could not be decrypted or parsed. Returned when `encrypted_package` is supplied and `package_nonce` or `package_tag` is missing or the wrong length, the SmileID-Source-SDK or SmileID-Source-SDK-Version header is missing or unrecognised, or decryption or JSON parsing fails, or a form field sent alongside the package conflicts with a field inside it.
           content:
@@ -368,6 +369,10 @@ components:
               description: >-
                 Phone number in E.164 format (must start with +). At least one of email or phone_number is required.
               example: '+2348012345678'
+        user_id:
+          type: string
+          description: Optional partner-provided user identifier. Must match the token user identifier when both are supplied. If no user identifier is supplied, a TypeID is generated automatically.
+          example: user_01h8x9y2z3a4b5c6d7e8f9g0h1
         callback_url:
           type: string
           format: uri
@@ -383,18 +388,21 @@ components:
           example:
             order_id: 'ORD-12345'
         encrypted_package:
+          x-smile-sdk-exclude: true
           type: string
           pattern: '^[0-9a-fA-F]+$'
           description: >-
             Encrypted package produced by a Smile ID SDK. Forward it unchanged. When present, `package_nonce` and `package_tag` and the SmileID-Source-SDK and SmileID-Source-SDK-Version headers are required.
           example: '9f3c1a7e52b08d46e1f27a9c3b5d80e4a6c2f19b7d3e05a8c4'
         package_nonce:
+          x-smile-sdk-exclude: true
           type: string
           pattern: '^[0-9a-fA-F]{24}$'
           description: >-
             Nonce for `encrypted_package`, produced by a Smile ID SDK. Forward it unchanged. Required when `encrypted_package` is supplied.
           example: '0a1b2c3d4e5f60718293a4b5'
         package_tag:
+          x-smile-sdk-exclude: true
           type: string
           pattern: '^[0-9a-fA-F]{32}$'
           description: >-

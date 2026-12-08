@@ -197,7 +197,7 @@ paths:
       responses:
         '200':
           description: >-
-            Completed — the body is the verification result, identical to the webhook payload for this job. Its fields are documented with the Enhanced KYC callback rather than duplicated here, so the two cannot describe different things.
+            Completed — the body is the verification result, identical to the webhook payload for this job.
           headers:
             Response-Signature:
               description: Signature over the response, verifiable exactly as a webhook signature is.
@@ -219,14 +219,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-              example:
-                job_id: job_01h8x9y2z3a4b5c6d7e8f9g0h1
-                user_id: user_01h8x9y2z3a4b5c6d7e8f9g0h1
-                status: clear
-                message: Verified
-                kyc_receipt: https://portal.usesmileid.com/api/v3/001/job_result_summary/job_01h8x9y2z3a4b5c6d7e8f9g0h1/generate_v3_pdf/live?token=REDACTED
+                $ref: '#/components/schemas/EnhancedKycResult'
         '400':
           description: Bad Request — validation error in request body or headers.
           content:
@@ -524,6 +517,254 @@ components:
               value:
                 type: string
                 maxLength: 1000
+    EnhancedKycResult:
+      type: object
+      description: >-
+        The Enhanced KYC verification result. This is the body POSTed to your callback URL, returned by POST /v3/enhanced_kyc/sync, and served by GET /v3/view_callback/{job_id} — one schema for all three.
+      required: [status, message, reason, created_at, product, partner_params, id_fields, user_provided_info, consent, antifraud, kyc_receipt]
+      properties:
+        status:
+          type: string
+          enum: [clear, attention, block, error]
+          description: The verification outcome.
+          example: clear
+        message:
+          type: string
+          description: Partner-facing description of the outcome.
+          example: Verified
+        reason:
+          type: string
+          nullable: true
+          description: Why the job landed where it did. Null on a clear outcome.
+          example: null
+        created_at:
+          type: string
+          format: date-time
+          description: When the verification started.
+          example: '2026-03-10T12:00:00.000Z'
+        completed_at:
+          type: string
+          format: date-time
+          description: When the verification reached its outcome.
+          example: '2026-03-10T12:00:04.000Z'
+        product:
+          type: string
+          enum: [enhanced_kyc]
+          description: Always enhanced_kyc.
+        partner_params:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: The partner_params from the request, echoed back. Null when none were sent.
+        id_fields:
+          $ref: '#/components/schemas/EnhancedKycIdFields'
+        user_provided_info:
+          type: object
+          description: >-
+            The identity details submitted with the request, echoed back. id_number is the number the ID authority lookup ran with, so it is null when no lookup was recorded.
+          required: [given_names, last_name, email, phone_number, id_number]
+          properties:
+            given_names:
+              type: string
+              nullable: true
+              description: Given names submitted.
+              example: John
+            last_name:
+              type: string
+              nullable: true
+              description: Last name submitted.
+              example: Doe
+            email:
+              type: string
+              nullable: true
+              description: Email submitted.
+              example: john@example.com
+            phone_number:
+              type: string
+              nullable: true
+              description: Phone number submitted.
+              example: '+2348012345678'
+            id_number:
+              type: string
+              nullable: true
+              description: The ID number the lookup ran with. Null when no lookup was recorded.
+              example: '00000000000'
+        consent:
+          type: object
+          additionalProperties: true
+          description: The ISO 27560 consent record for this verification.
+        antifraud:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: >-
+            Fraud risk score and triggered indicator groups. Null on an error outcome, and when no risk was scored.
+        kyc_receipt:
+          type: string
+          nullable: true
+          description: >-
+            Signed link to the PDF receipt for this verification. Present on clear, attention and block outcomes; null otherwise.
+          example: https://portal.usesmileid.com/api/v3/001/job_result_summary/job_01h8x9y2z3a4b5c6d7e8f9g0h1/generate_v3_pdf/live?token=REDACTED
+    EnhancedKycIdFields:
+      type: object
+      nullable: true
+      description: >-
+        What the ID authority returned for this ID. Null on block and error outcomes, and when no lookup was made. A field is null when the authority does not return it.
+      required: [first_name, other_names, last_name, full_name, id_number, date_of_birth, gender, issuance_date, is_deceased, expiration_date, photo_url, phone_number, phone_number_2, document_link, address_unparsed, secondary_id_number, nationality, country_of_birth, place_of_birth, place_of_issuance, occupation, email, title, date_of_death, id_status, region_of_origin, local_area_of_origin, marital_status, address]
+      properties:
+        first_name:
+          type: string
+          nullable: true
+          description: First name on the authority record.
+          example: John
+        other_names:
+          type: string
+          nullable: true
+          description: Middle or other names on the authority record.
+          example: Kola
+        last_name:
+          type: string
+          nullable: true
+          description: Last name on the authority record.
+          example: Doe
+        full_name:
+          type: string
+          nullable: true
+          description: Full name as the authority returns it.
+          example: John Kola Doe
+        id_number:
+          type: string
+          nullable: true
+          description: The ID number the record was found under.
+          example: '00000000000'
+        date_of_birth:
+          type: string
+          nullable: true
+          description: Date of birth, as the authority formats it.
+          example: '1990-01-01'
+        gender:
+          type: string
+          nullable: true
+          description: Gender, as the authority returns it.
+          example: M
+        issuance_date:
+          type: string
+          nullable: true
+          description: Date the ID was issued.
+        is_deceased:
+          type: boolean
+          nullable: true
+          description: Whether the authority records the person as deceased. Null when it does not say.
+        expiration_date:
+          type: string
+          nullable: true
+          description: Date the ID expires.
+        photo_url:
+          type: string
+          nullable: true
+          description: Signed link to the photo the authority returned. Null when it returned none.
+        phone_number:
+          type: string
+          nullable: true
+          description: Phone number on the authority record.
+        phone_number_2:
+          type: string
+          nullable: true
+          description: Second phone number on the authority record.
+        document_link:
+          type: string
+          nullable: true
+          description: Signed link to a document image the authority returned. Null when it returned none.
+        address_unparsed:
+          type: string
+          nullable: true
+          description: The address as one string, as the authority returns it.
+        secondary_id_number:
+          type: string
+          nullable: true
+          description: A second ID number on the record, such as a linked number.
+        nationality:
+          type: string
+          nullable: true
+          description: Nationality on the authority record.
+        country_of_birth:
+          type: string
+          nullable: true
+          description: Country of birth.
+        place_of_birth:
+          type: string
+          nullable: true
+          description: Place of birth.
+        place_of_issuance:
+          type: string
+          nullable: true
+          description: Place the ID was issued.
+        occupation:
+          type: string
+          nullable: true
+          description: Occupation on the authority record.
+        email:
+          type: string
+          nullable: true
+          description: Email address on the authority record.
+        title:
+          type: string
+          nullable: true
+          description: Title, such as Mr or Dr.
+        date_of_death:
+          type: string
+          nullable: true
+          description: Date of death, when the authority records one.
+        id_status:
+          type: string
+          nullable: true
+          description: Status of the ID as the authority reports it.
+        region_of_origin:
+          type: string
+          nullable: true
+          description: Region of origin.
+        local_area_of_origin:
+          type: string
+          nullable: true
+          description: Local area of origin.
+        marital_status:
+          type: string
+          nullable: true
+          description: Marital status. Not yet returned, so always null.
+        address:
+          type: object
+          description: >-
+            The address split into parts. Each part is null when the authority returns only `address_unparsed`; country is still filled in.
+          required: [address_line_1, address_line_2, locality, sub_admin_area, main_admin_area, postal_code, country]
+          properties:
+            address_line_1:
+              type: string
+              nullable: true
+              description: First address line.
+            address_line_2:
+              type: string
+              nullable: true
+              description: Second address line.
+            locality:
+              type: string
+              nullable: true
+              description: Town or city.
+            sub_admin_area:
+              type: string
+              nullable: true
+              description: District or local government area.
+            main_admin_area:
+              type: string
+              nullable: true
+              description: State, province or region.
+            postal_code:
+              type: string
+              nullable: true
+              description: Postal code.
+            country:
+              type: string
+              nullable: true
+              description: Country of the ID, as an ISO 3166-1 alpha-2 code.
     Consent:
       type: object
       required: [granted, granted_at, notice_language, notice_privacy_policy_url]

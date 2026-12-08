@@ -167,6 +167,7 @@ paths:
                 status: Unsupported Media Type
                 message: Unsupported Media Type. Required Content-Type is multipart/form-data
         '422':
+          x-smile-sdk-description: 'Unprocessable Content. Returned only for requests that carry the encrypted package a Smile ID mobile or web SDK produces, which server-side SDKs do not send.'
           description: >-
             Unprocessable Content — the encrypted SDK package could not be decrypted or parsed. Returned when `encrypted_package` is supplied and `package_nonce` or `package_tag` is missing or the wrong length, the SmileID-Source-SDK or SmileID-Source-SDK-Version header is missing or unrecognised, or decryption or JSON parsing fails, or a form field sent alongside the package conflicts with a field inside it.
           content:
@@ -208,8 +209,6 @@ components:
     BiometricKycRequest:
       type: object
       required:
-        - selfie_image
-        - liveness_images
         - consent
         - country
         - id_type
@@ -220,7 +219,7 @@ components:
           type: string
           format: binary
           description: >-
-            JPEG selfie image used for biometric verification. Must be a clear, well-lit, front-facing photo.
+            JPEG selfie image used for biometric verification. Must be a clear, well-lit, front-facing photo. Required unless the session token was issued with use_enrolled_image: then the ID photo is compared against the user's enrolled selfie and this may be omitted.
         liveness_images:
           type: array
           minItems: 6
@@ -229,7 +228,7 @@ components:
             type: string
             format: binary
           description: >-
-            Array of 6–8 JPEG liveness sequence images captured during the liveness check, or exactly the count set by sdk_config.livenessImageCount when the session token carries one. These images are used for passive and active liveness verification.
+            Array of 6–8 JPEG liveness sequence images captured during the liveness check, or exactly the count set by sdk_config.livenessImageCount when the session token carries one. These images are used for passive and active liveness verification. Required unless the session token was issued with use_enrolled_image.
         consent:
           $ref: '#/components/schemas/Consent'
         country:
@@ -310,18 +309,21 @@ components:
           example:
             order_id: 'ORD-12345'
         encrypted_package:
+          x-smile-sdk-exclude: true
           type: string
           pattern: '^[0-9a-fA-F]+$'
           description: >-
             Encrypted package produced by a Smile ID SDK. Forward it unchanged. When present, `package_nonce` and `package_tag` and the SmileID-Source-SDK and SmileID-Source-SDK-Version headers are required.
           example: '9f3c1a7e52b08d46e1f27a9c3b5d80e4a6c2f19b7d3e05a8c4'
         package_nonce:
+          x-smile-sdk-exclude: true
           type: string
           pattern: '^[0-9a-fA-F]{24}$'
           description: >-
             Nonce for `encrypted_package`, produced by a Smile ID SDK. Forward it unchanged. Required when `encrypted_package` is supplied.
           example: '0a1b2c3d4e5f60718293a4b5'
         package_tag:
+          x-smile-sdk-exclude: true
           type: string
           pattern: '^[0-9a-fA-F]{32}$'
           description: >-

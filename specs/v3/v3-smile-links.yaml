@@ -126,6 +126,7 @@ components:
             id at link-open.
         token_provided_fields:
           type: array
+          x-smile-sdk-description: 'Field names bound onto this link when it was created. Sorted. The hosted flow that opens the link skips collecting these from the end user; empty when no fields were bound.'
           description: >-
             Field names bound onto this link from the creating SmileID-Token's payload. Sorted. The hosted flow that opens the link skips collecting these from the end user; empty when the link was created without a bound token payload.
           items:
@@ -450,11 +451,15 @@ paths:
                     message: "Required field 'name' is missing or invalid."
                     status: Bad Request
                 payloadNotSingleUse:
+                  # Server-side SDKs mint tokens without a payload, so they never get this error.
+                  x-smile-sdk-exclude: true
                   summary: Token payload bound but the link is not single-use
                   value:
                     message: A token payload can only be bound to a single-use link.
                     status: Bad Request
                 payloadIdTypeMismatch:
+                  # Server-side SDKs mint tokens without a payload, so they never get this error.
+                  x-smile-sdk-exclude: true
                   summary: Token payload's country/id_type not among the link's id_types
                   value:
                     message: The token's country/id_type must match one of the link's id_types.
@@ -702,6 +707,17 @@ paths:
       tags:
         - Smile Links
       summary: Update a Smile Link
+      x-smile-sdk-description: |
+        Applies a partial update to a Smile Link's `id_types` and/or
+        `is_disabled` and returns the full, updated link resource.
+
+        These are the only mutable fields. Everything else on a link,
+        including `expires_at`, `is_single_use`, `user_id`, the URLs and the
+        fields bound to it, is fixed at creation.
+
+        When a single-use link has a `country` and/or `id_type` bound to it,
+        the new `id_types` must still offer each of them, since they override
+        what the end user selects when opening the link.
       description: |
         Applies a partial update to a Smile Link's `id_types` and/or
         `is_disabled` and returns the full, updated link resource.
@@ -766,6 +782,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/SmileLinkResource'
         '400':
+          x-smile-sdk-description: |
+            Validation error. Possible causes:
+            - Neither `id_types` nor `is_disabled` was provided, or a provided value is malformed.
+            - An id_type/verification_method is not supported or not enabled on the account.
+            - The new `id_types` no longer offer the link's bound
+              `country` and/or `id_type`.
           description: |
             Validation error. Possible causes:
             - Neither `id_types` nor `is_disabled` was provided, or a provided value is malformed.
