@@ -2,7 +2,11 @@ openapi: 3.0.3
 info:
   title: Smile ID V3 API
   version: 3.0.0
-  description: Canonical public OpenAPI bundle for the Smile ID v3 API.
+  description: >-
+    Canonical public OpenAPI bundle for the Smile ID v3 API.
+
+
+    Request fields that an operation does not define are ignored, not rejected, so a misspelt optional field is dropped without an error. Two objects are the exception and reject unknown fields with HTTP 400: `payload` (and its `consent`) on `POST /v3/token`, and each `id_types` entry when creating a Smile Link.
   contact:
     name: Smile ID Support
     url: https://docs.usesmileid.com
@@ -942,6 +946,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
         '422':
+          x-smile-sdk-description: >-
+            Unprocessable Content. Returned only for requests that carry the encrypted package a Smile ID mobile or web SDK produces, which server-side SDKs do not send.
           description: >-
             Unprocessable Content — the encrypted SDK package could not be decrypted or parsed. Returned when `encrypted_package` is supplied and `package_nonce` or `package_tag` is missing or the wrong length, the SmileID-Source-SDK or SmileID-Source-SDK-Version header is missing or unrecognised, or decryption or JSON parsing fails, or a form field sent alongside the package conflicts with a field inside it.
           content:
@@ -1090,6 +1096,8 @@ paths:
                 status: Unsupported Media Type
                 message: Unsupported Media Type. Required Content-Type is multipart/form-data
         '422':
+          x-smile-sdk-description: >-
+            Unprocessable Content. Returned only for requests that carry the encrypted package a Smile ID mobile or web SDK produces, which server-side SDKs do not send.
           description: >-
             Unprocessable Content — the encrypted SDK package could not be decrypted or parsed. Returned when `encrypted_package` is supplied and `package_nonce` or `package_tag` is missing or the wrong length, the SmileID-Source-SDK or SmileID-Source-SDK-Version header is missing or unrecognised, or decryption or JSON parsing fails, or a form field sent alongside the package conflicts with a field inside it.
           content:
@@ -1259,6 +1267,8 @@ paths:
                 status: Unsupported Media Type
                 message: Unsupported Media Type. Required Content-Type is multipart/form-data
         '422':
+          x-smile-sdk-description: >-
+            Unprocessable Content. Returned only for requests that carry the encrypted package a Smile ID mobile or web SDK produces, which server-side SDKs do not send.
           description: >-
             Unprocessable Content — the encrypted SDK package could not be decrypted or parsed. Returned when `encrypted_package` is supplied and `package_nonce` or `package_tag` is missing or the wrong length, the SmileID-Source-SDK or SmileID-Source-SDK-Version header is missing or unrecognised, or decryption or JSON parsing fails, or a form field sent alongside the package conflicts with a field inside it.
           content:
@@ -1434,6 +1444,8 @@ paths:
                 status: Unsupported Media Type
                 message: Unsupported Media Type. Required Content-Type is multipart/form-data
         '422':
+          x-smile-sdk-description: >-
+            Unprocessable Content. Returned only for requests that carry the encrypted package a Smile ID mobile or web SDK produces, which server-side SDKs do not send.
           description: >-
             Unprocessable Content — the encrypted SDK package could not be decrypted or parsed. Returned when `encrypted_package` is supplied and `package_nonce` or `package_tag` is missing or the wrong length, the SmileID-Source-SDK or SmileID-Source-SDK-Version header is missing or unrecognised, or decryption or JSON parsing fails, or a form field sent alongside the package conflicts with a field inside it.
           content:
@@ -1617,6 +1629,8 @@ paths:
                 status: Unsupported Media Type
                 message: Unsupported Media Type. Required Content-Type is multipart/form-data
         '422':
+          x-smile-sdk-description: >-
+            Unprocessable Content. Returned only for requests that carry the encrypted package a Smile ID mobile or web SDK produces, which server-side SDKs do not send.
           description: >-
             Unprocessable Content — the encrypted SDK package could not be decrypted or parsed. Returned when `encrypted_package` is supplied and `package_nonce` or `package_tag` is missing or the wrong length, the SmileID-Source-SDK or SmileID-Source-SDK-Version header is missing or unrecognised, or decryption or JSON parsing fails, or a form field sent alongside the package conflicts with a field inside it.
           content:
@@ -1821,7 +1835,7 @@ paths:
       responses:
         '200':
           description: >-
-            Completed — the body is the verification result, identical to the webhook payload for this job. Its fields are documented with the Enhanced KYC callback rather than duplicated here, so the two cannot describe different things.
+            Completed — the body is the verification result, identical to the webhook payload for this job.
           headers:
             Response-Signature:
               description: Signature over the response, verifiable exactly as a webhook signature is.
@@ -1843,15 +1857,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
-              example:
-                job_id: job_01h8x9y2z3a4b5c6d7e8f9g0h1
-                user_id: user_01h8x9y2z3a4b5c6d7e8f9g0h1
-                status: clear
-                message: Verified
-                kyc_receipt: >-
-                  https://portal.usesmileid.com/api/v3/001/job_result_summary/job_01h8x9y2z3a4b5c6d7e8f9g0h1/generate_v3_pdf/live?token=REDACTED
+                $ref: '#/components/schemas/EnhancedKycResult'
         '400':
           description: Bad Request — validation error in request body or headers.
           content:
@@ -2043,7 +2049,7 @@ paths:
       requestBody:
         required: true
         description: >-
-          Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id, source_sdk, source_sdk_version) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries and aliases (e.g. countries='["NG","KE"]') and the object fields consent, user_details, metadata, and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
+          Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries and aliases (e.g. countries='["NG","KE"]') and the object fields consent, user_details, metadata, and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
         content:
           multipart/form-data:
             schema:
@@ -2421,7 +2427,7 @@ paths:
       requestBody:
         required: true
         description: >-
-          Identical to `POST /v3/aml`, except that `callback_url` is optional because no callback is sent. Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id, source_sdk, source_sdk_version) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries and aliases (e.g. countries='["NG","KE"]') and the object fields consent, user_details, metadata, and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
+          Identical to `POST /v3/aml`, except that `callback_url` is optional because no callback is sent. Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries and aliases (e.g. countries='["NG","KE"]') and the object fields consent, user_details, metadata, and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
         content:
           multipart/form-data:
             schema:
@@ -3340,6 +3346,8 @@ paths:
                 status: Unsupported Media Type
                 message: Unsupported Media Type. Required Content-Type is multipart/form-data
         '422':
+          x-smile-sdk-description: >-
+            Unprocessable Content. Returned only for requests that carry the encrypted package a Smile ID mobile or web SDK produces, which server-side SDKs do not send.
           description: >-
             Unprocessable Content — the encrypted SDK package could not be decrypted or parsed. Returned when `encrypted_package` is supplied and `package_nonce` or `package_tag` is missing or the wrong length, the SmileID-Source-SDK or SmileID-Source-SDK-Version header is missing or unrecognised, or decryption or JSON parsing fails, or a form field sent alongside the package conflicts with a field inside it.
           content:
@@ -3901,6 +3909,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
         '422':
+          x-smile-sdk-description: >-
+            Unprocessable Content. Returned only for requests that carry the encrypted package a Smile ID mobile or web SDK produces, which server-side SDKs do not send.
           description: >-
             Unprocessable Content — the encrypted SDK package could not be decrypted or parsed. Returned when `encrypted_package` is supplied and `package_nonce` or `package_tag` is missing or the wrong length, the SmileID-Source-SDK or SmileID-Source-SDK-Version header is missing or unrecognised, or decryption or JSON parsing fails, or a form field sent alongside the package conflicts with a field inside it.
           content:
@@ -4079,11 +4089,13 @@ paths:
                     message: Required field 'name' is missing or invalid.
                     status: Bad Request
                 payloadNotSingleUse:
+                  x-smile-sdk-exclude: true
                   summary: Token payload bound but the link is not single-use
                   value:
                     message: A token payload can only be bound to a single-use link.
                     status: Bad Request
                 payloadIdTypeMismatch:
+                  x-smile-sdk-exclude: true
                   summary: Token payload's country/id_type not among the link's id_types
                   value:
                     message: The token's country/id_type must match one of the link's id_types.
@@ -4334,6 +4346,17 @@ paths:
       tags:
         - Smile Links
       summary: Update a Smile Link
+      x-smile-sdk-description: |
+        Applies a partial update to a Smile Link's `id_types` and/or
+        `is_disabled` and returns the full, updated link resource.
+
+        These are the only mutable fields. Everything else on a link,
+        including `expires_at`, `is_single_use`, `user_id`, the URLs and the
+        fields bound to it, is fixed at creation.
+
+        When a single-use link has a `country` and/or `id_type` bound to it,
+        the new `id_types` must still offer each of them, since they override
+        what the end user selects when opening the link.
       description: |
         Applies a partial update to a Smile Link's `id_types` and/or
         `is_disabled` and returns the full, updated link resource.
@@ -4402,6 +4425,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/SmileLinkResource'
         '400':
+          x-smile-sdk-description: |
+            Validation error. Possible causes:
+            - Neither `id_types` nor `is_disabled` was provided, or a provided value is malformed.
+            - An id_type/verification_method is not supported or not enabled on the account.
+            - The new `id_types` no longer offer the link's bound
+              `country` and/or `id_type`.
           description: |
             Validation error. Possible causes:
             - Neither `id_types` nor `is_disabled` was provided, or a provided value is malformed.
@@ -4530,6 +4559,7 @@ paths:
                     Optional partner-provided user identifier. Required when use_enrolled_image or allow_new_enroll is true.
                 partner_params:
                   type: object
+                  x-smile-sdk-exclude: true
                   additionalProperties:
                     type: string
                   description: Key-value metadata for partner reference.
@@ -4565,6 +4595,7 @@ paths:
                     Grants the session's job permission to re-enrol the user: when the job passes, its selfie replaces the user's enrolled selfie. Requires user_id, and the user must already be enrolled with a selfie on file: otherwise the job ends with status error and reason no_enrolled_user_found or no_enrolled_photo. Only true has an effect. Only this request can grant it — a value sent on the job itself is discarded. Without it, an enrolled user's selfie is never replaced. Applies to SmartSelfie Registration, SmartSelfie Compare, Biometric KYC, Document Verification and Residency Document Verification. Cannot be true together with use_enrolled_image: a request with both is rejected with 400.
                 payload:
                   type: object
+                  x-smile-sdk-exclude: true
                   description: >-
                     Optional identity and consent fields to bind into the token. PII fields (id_number, given_names, last_name, email, phone_number) are validated, then replaced with opaque `pii_`-prefixed references — the issued JWT never carries raw PII. country, id_type and the consent fields stay in the clear, and callback_url is replaced by a resolvable `callback_`-prefixed id. Downstream v3 endpoints inject these fields server-side, overriding any matching fields in the request body, so data bound to the token cannot be altered by the client. Fields provided here make the corresponding request body fields optional on downstream endpoints; GET /v3/services/config lists them as `token_provided_fields`. Consent takes the same nested object the v3 entry endpoints accept, and all four of its fields are required when you send it — an incomplete consent object is rejected with 400 naming the field that is missing.
                   properties:
@@ -5074,11 +5105,15 @@ components:
             example: J. Doe
         search_existing_user:
           type: boolean
+          x-smile-sdk-description: >-
+            When set, reuses the name (and birth year) from the user's prior Biometric KYC or Document Verification enrollment. Requires `user_id`, and that user must be an enrollee of this partner with a prior KYC record carrying a usable name and country — otherwise the request is rejected with a 404.
           description: >-
             When set, reuses the name (and birth year) from the user's prior Biometric KYC or Document Verification enrollment. Requires `user_id` (or the User-ID header), and that user must be an enrollee of this partner with a prior KYC record carrying a usable name and country — otherwise the request is rejected with a 404.
           example: false
         user_id:
           type: string
+          x-smile-sdk-description: >-
+            Partner-provided user identifier. Optional, but required when `search_existing_user` is true.
           description: >-
             Partner-provided user identifier. Optional, but required in the body when `search_existing_user` is true; the User-ID header and token only have to agree with it.
           example: user_01h8x9y2z3a4b5c6d7e8f9g0h1
@@ -5602,18 +5637,21 @@ components:
           additionalProperties:
             type: string
         encrypted_package:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]+$
           description: >-
             Encrypted package produced by a Smile ID SDK. Forward it unchanged. When present, `package_nonce` and `package_tag` and the SmileID-Source-SDK and SmileID-Source-SDK-Version headers are required.
           example: 9f3c1a7e52b08d46e1f27a9c3b5d80e4a6c2f19b7d3e05a8c4
         package_nonce:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{24}$
           description: >-
             Nonce for `encrypted_package`, produced by a Smile ID SDK. Forward it unchanged. Required when `encrypted_package` is supplied.
           example: 0a1b2c3d4e5f60718293a4b5
         package_tag:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{32}$
           description: >-
@@ -5720,18 +5758,21 @@ components:
           example:
             order_id: ORD-12345
         encrypted_package:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]+$
           description: >-
             Encrypted package produced by a Smile ID SDK. Forward it unchanged. When present, `package_nonce` and `package_tag` and the SmileID-Source-SDK and SmileID-Source-SDK-Version headers are required.
           example: 9f3c1a7e52b08d46e1f27a9c3b5d80e4a6c2f19b7d3e05a8c4
         package_nonce:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{24}$
           description: >-
             Nonce for `encrypted_package`, produced by a Smile ID SDK. Forward it unchanged. Required when `encrypted_package` is supplied.
           example: 0a1b2c3d4e5f60718293a4b5
         package_tag:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{32}$
           description: >-
@@ -5755,8 +5796,6 @@ components:
     BiometricKycRequest:
       type: object
       required:
-        - selfie_image
-        - liveness_images
         - consent
         - country
         - id_type
@@ -5767,7 +5806,7 @@ components:
           type: string
           format: binary
           description: >-
-            JPEG selfie image used for biometric verification. Must be a clear, well-lit, front-facing photo.
+            JPEG selfie image used for biometric verification. Must be a clear, well-lit, front-facing photo. Required unless the session token was issued with use_enrolled_image: then the ID photo is compared against the user's enrolled selfie and this may be omitted.
         liveness_images:
           type: array
           minItems: 6
@@ -5776,7 +5815,7 @@ components:
             type: string
             format: binary
           description: >-
-            Array of 6–8 JPEG liveness sequence images captured during the liveness check, or exactly the count set by sdk_config.livenessImageCount when the session token carries one. These images are used for passive and active liveness verification.
+            Array of 6–8 JPEG liveness sequence images captured during the liveness check, or exactly the count set by sdk_config.livenessImageCount when the session token carries one. These images are used for passive and active liveness verification. Required unless the session token was issued with use_enrolled_image.
         consent:
           $ref: '#/components/schemas/Consent'
         country:
@@ -5859,18 +5898,21 @@ components:
           example:
             order_id: ORD-12345
         encrypted_package:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]+$
           description: >-
             Encrypted package produced by a Smile ID SDK. Forward it unchanged. When present, `package_nonce` and `package_tag` and the SmileID-Source-SDK and SmileID-Source-SDK-Version headers are required.
           example: 9f3c1a7e52b08d46e1f27a9c3b5d80e4a6c2f19b7d3e05a8c4
         package_nonce:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{24}$
           description: >-
             Nonce for `encrypted_package`, produced by a Smile ID SDK. Forward it unchanged. Required when `encrypted_package` is supplied.
           example: 0a1b2c3d4e5f60718293a4b5
         package_tag:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{32}$
           description: >-
@@ -5994,18 +6036,21 @@ components:
           example:
             order_id: ORD-12345
         encrypted_package:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]+$
           description: >-
             Encrypted package produced by a Smile ID SDK. Forward it unchanged. When present, `package_nonce` and `package_tag` and the SmileID-Source-SDK and SmileID-Source-SDK-Version headers are required.
           example: 9f3c1a7e52b08d46e1f27a9c3b5d80e4a6c2f19b7d3e05a8c4
         package_nonce:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{24}$
           description: >-
             Nonce for `encrypted_package`, produced by a Smile ID SDK. Forward it unchanged. Required when `encrypted_package` is supplied.
           example: 0a1b2c3d4e5f60718293a4b5
         package_tag:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{32}$
           description: >-
@@ -6131,18 +6176,21 @@ components:
           example:
             order_id: ORD-12345
         encrypted_package:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]+$
           description: >-
             Encrypted package produced by a Smile ID SDK. Forward it unchanged. When present, `package_nonce` and `package_tag` and the SmileID-Source-SDK and SmileID-Source-SDK-Version headers are required.
           example: 9f3c1a7e52b08d46e1f27a9c3b5d80e4a6c2f19b7d3e05a8c4
         package_nonce:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{24}$
           description: >-
             Nonce for `encrypted_package`, produced by a Smile ID SDK. Forward it unchanged. Required when `encrypted_package` is supplied.
           example: 0a1b2c3d4e5f60718293a4b5
         package_tag:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{32}$
           description: >-
@@ -6278,6 +6326,312 @@ components:
               value:
                 type: string
                 maxLength: 1000
+    EnhancedKycResult:
+      type: object
+      description: >-
+        The Enhanced KYC verification result. This is the body POSTed to your callback URL, returned by POST /v3/enhanced_kyc/sync, and served by GET /v3/view_callback/{job_id} — one schema for all three.
+      required:
+        - status
+        - message
+        - reason
+        - created_at
+        - product
+        - partner_params
+        - id_fields
+        - user_provided_info
+        - consent
+        - antifraud
+        - kyc_receipt
+      properties:
+        status:
+          type: string
+          enum:
+            - clear
+            - attention
+            - block
+            - error
+          description: The verification outcome.
+          example: clear
+        message:
+          type: string
+          description: Partner-facing description of the outcome.
+          example: Verified
+        reason:
+          type: string
+          nullable: true
+          description: Why the job landed where it did. Null on a clear outcome.
+          example: null
+        created_at:
+          type: string
+          format: date-time
+          description: When the verification started.
+          example: '2026-03-10T12:00:00.000Z'
+        completed_at:
+          type: string
+          format: date-time
+          description: When the verification reached its outcome.
+          example: '2026-03-10T12:00:04.000Z'
+        product:
+          type: string
+          enum:
+            - enhanced_kyc
+          description: Always enhanced_kyc.
+        partner_params:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: The partner_params from the request, echoed back. Null when none were sent.
+        id_fields:
+          $ref: '#/components/schemas/EnhancedKycIdFields'
+        user_provided_info:
+          type: object
+          description: >-
+            The identity details submitted with the request, echoed back. id_number is the number the ID authority lookup ran with, so it is null when no lookup was recorded.
+          required:
+            - given_names
+            - last_name
+            - email
+            - phone_number
+            - id_number
+          properties:
+            given_names:
+              type: string
+              nullable: true
+              description: Given names submitted.
+              example: John
+            last_name:
+              type: string
+              nullable: true
+              description: Last name submitted.
+              example: Doe
+            email:
+              type: string
+              nullable: true
+              description: Email submitted.
+              example: john@example.com
+            phone_number:
+              type: string
+              nullable: true
+              description: Phone number submitted.
+              example: '+2348012345678'
+            id_number:
+              type: string
+              nullable: true
+              description: The ID number the lookup ran with. Null when no lookup was recorded.
+              example: '00000000000'
+        consent:
+          type: object
+          additionalProperties: true
+          description: The ISO 27560 consent record for this verification.
+        antifraud:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: >-
+            Fraud risk score and triggered indicator groups. Null on an error outcome, and when no risk was scored.
+        kyc_receipt:
+          type: string
+          nullable: true
+          description: >-
+            Signed link to the PDF receipt for this verification. Present on clear, attention and block outcomes; null otherwise.
+          example: >-
+            https://portal.usesmileid.com/api/v3/001/job_result_summary/job_01h8x9y2z3a4b5c6d7e8f9g0h1/generate_v3_pdf/live?token=REDACTED
+    EnhancedKycIdFields:
+      type: object
+      nullable: true
+      description: >-
+        What the ID authority returned for this ID. Null on block and error outcomes, and when no lookup was made. A field is null when the authority does not return it.
+      required:
+        - first_name
+        - other_names
+        - last_name
+        - full_name
+        - id_number
+        - date_of_birth
+        - gender
+        - issuance_date
+        - is_deceased
+        - expiration_date
+        - photo_url
+        - phone_number
+        - phone_number_2
+        - document_link
+        - address_unparsed
+        - secondary_id_number
+        - nationality
+        - country_of_birth
+        - place_of_birth
+        - place_of_issuance
+        - occupation
+        - email
+        - title
+        - date_of_death
+        - id_status
+        - region_of_origin
+        - local_area_of_origin
+        - marital_status
+        - address
+      properties:
+        first_name:
+          type: string
+          nullable: true
+          description: First name on the authority record.
+          example: John
+        other_names:
+          type: string
+          nullable: true
+          description: Middle or other names on the authority record.
+          example: Kola
+        last_name:
+          type: string
+          nullable: true
+          description: Last name on the authority record.
+          example: Doe
+        full_name:
+          type: string
+          nullable: true
+          description: Full name as the authority returns it.
+          example: John Kola Doe
+        id_number:
+          type: string
+          nullable: true
+          description: The ID number the record was found under.
+          example: '00000000000'
+        date_of_birth:
+          type: string
+          nullable: true
+          description: Date of birth, as the authority formats it.
+          example: '1990-01-01'
+        gender:
+          type: string
+          nullable: true
+          description: Gender, as the authority returns it.
+          example: M
+        issuance_date:
+          type: string
+          nullable: true
+          description: Date the ID was issued.
+        is_deceased:
+          type: boolean
+          nullable: true
+          description: Whether the authority records the person as deceased. Null when it does not say.
+        expiration_date:
+          type: string
+          nullable: true
+          description: Date the ID expires.
+        photo_url:
+          type: string
+          nullable: true
+          description: Signed link to the photo the authority returned. Null when it returned none.
+        phone_number:
+          type: string
+          nullable: true
+          description: Phone number on the authority record.
+        phone_number_2:
+          type: string
+          nullable: true
+          description: Second phone number on the authority record.
+        document_link:
+          type: string
+          nullable: true
+          description: Signed link to a document image the authority returned. Null when it returned none.
+        address_unparsed:
+          type: string
+          nullable: true
+          description: The address as one string, as the authority returns it.
+        secondary_id_number:
+          type: string
+          nullable: true
+          description: A second ID number on the record, such as a linked number.
+        nationality:
+          type: string
+          nullable: true
+          description: Nationality on the authority record.
+        country_of_birth:
+          type: string
+          nullable: true
+          description: Country of birth.
+        place_of_birth:
+          type: string
+          nullable: true
+          description: Place of birth.
+        place_of_issuance:
+          type: string
+          nullable: true
+          description: Place the ID was issued.
+        occupation:
+          type: string
+          nullable: true
+          description: Occupation on the authority record.
+        email:
+          type: string
+          nullable: true
+          description: Email address on the authority record.
+        title:
+          type: string
+          nullable: true
+          description: Title, such as Mr or Dr.
+        date_of_death:
+          type: string
+          nullable: true
+          description: Date of death, when the authority records one.
+        id_status:
+          type: string
+          nullable: true
+          description: Status of the ID as the authority reports it.
+        region_of_origin:
+          type: string
+          nullable: true
+          description: Region of origin.
+        local_area_of_origin:
+          type: string
+          nullable: true
+          description: Local area of origin.
+        marital_status:
+          type: string
+          nullable: true
+          description: Marital status. Not yet returned, so always null.
+        address:
+          type: object
+          description: >-
+            The address split into parts. Each part is null when the authority returns only `address_unparsed`; country is still filled in.
+          required:
+            - address_line_1
+            - address_line_2
+            - locality
+            - sub_admin_area
+            - main_admin_area
+            - postal_code
+            - country
+          properties:
+            address_line_1:
+              type: string
+              nullable: true
+              description: First address line.
+            address_line_2:
+              type: string
+              nullable: true
+              description: Second address line.
+            locality:
+              type: string
+              nullable: true
+              description: Town or city.
+            sub_admin_area:
+              type: string
+              nullable: true
+              description: District or local government area.
+            main_admin_area:
+              type: string
+              nullable: true
+              description: State, province or region.
+            postal_code:
+              type: string
+              nullable: true
+              description: Postal code.
+            country:
+              type: string
+              nullable: true
+              description: Country of the ID, as an ISO 3166-1 alpha-2 code.
     OneTimeAmlRequest:
       type: object
       required:
@@ -6406,14 +6760,6 @@ components:
               value:
                 type: string
                 maxLength: 1000
-        source_sdk:
-          type: string
-          description: Source SDK identifier. Can also be provided via the `SmileID-Source-SDK` header.
-          example: android
-        source_sdk_version:
-          type: string
-          description: Source SDK version. Can also be provided via the `SmileID-Source-SDK-Version` header.
-          example: 10.4.2
     OneTimeAmlAcceptedResponse:
       type: object
       required:
@@ -6735,6 +7081,8 @@ components:
           type: string
           format: uri
           pattern: ^https://
+          x-smile-sdk-description: >-
+            Override callback URL. Must be on the partner's callback domain allowlist. If omitted, the stored callback URL is used.
           description: >-
             Override callback URL. Must be on the partner's callback domain allowlist. If omitted, the stored callback URL is used. Can also be provided via the token payload (see /v3/token).
           example: https://partner.example.com/webhook
@@ -6919,6 +7267,11 @@ components:
               description: >-
                 Phone number in E.164 format (must start with +). At least one of email or phone_number is required.
               example: '+2348012345678'
+        user_id:
+          type: string
+          description: >-
+            Optional partner-provided user identifier. Must match the token user identifier when both are supplied. If no user identifier is supplied, a TypeID is generated automatically.
+          example: user_01h8x9y2z3a4b5c6d7e8f9g0h1
         callback_url:
           type: string
           format: uri
@@ -6934,18 +7287,21 @@ components:
           example:
             order_id: ORD-12345
         encrypted_package:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]+$
           description: >-
             Encrypted package produced by a Smile ID SDK. Forward it unchanged. When present, `package_nonce` and `package_tag` and the SmileID-Source-SDK and SmileID-Source-SDK-Version headers are required.
           example: 9f3c1a7e52b08d46e1f27a9c3b5d80e4a6c2f19b7d3e05a8c4
         package_nonce:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{24}$
           description: >-
             Nonce for `encrypted_package`, produced by a Smile ID SDK. Forward it unchanged. Required when `encrypted_package` is supplied.
           example: 0a1b2c3d4e5f60718293a4b5
         package_tag:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{32}$
           description: >-
@@ -7419,18 +7775,21 @@ components:
           additionalProperties:
             type: string
         encrypted_package:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]+$
           description: >-
             Encrypted package produced by a Smile ID SDK. Forward it unchanged. When present, `package_nonce` and `package_tag` and the SmileID-Source-SDK and SmileID-Source-SDK-Version headers are required.
           example: 9f3c1a7e52b08d46e1f27a9c3b5d80e4a6c2f19b7d3e05a8c4
         package_nonce:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{24}$
           description: >-
             Nonce for `encrypted_package`, produced by a Smile ID SDK. Forward it unchanged. Required when `encrypted_package` is supplied.
           example: 0a1b2c3d4e5f60718293a4b5
         package_tag:
+          x-smile-sdk-exclude: true
           type: string
           pattern: ^[0-9a-fA-F]{32}$
           description: >-
@@ -7538,6 +7897,8 @@ components:
             id at link-open.
         token_provided_fields:
           type: array
+          x-smile-sdk-description: >-
+            Field names bound onto this link when it was created. Sorted. The hosted flow that opens the link skips collecting these from the end user; empty when no fields were bound.
           description: >-
             Field names bound onto this link from the creating SmileID-Token's payload. Sorted. The hosted flow that opens the link skips collecting these from the end user; empty when the link was created without a bound token payload.
           items:

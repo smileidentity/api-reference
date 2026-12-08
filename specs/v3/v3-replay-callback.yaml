@@ -178,6 +178,7 @@ components:
           type: string
           format: uri
           pattern: '^https://'
+          x-smile-sdk-description: "Override callback URL. Must be on the partner's callback domain allowlist. If omitted, the stored callback URL is used."
           description: >-
             Override callback URL. Must be on the partner's callback domain allowlist. If omitted, the stored callback URL is used. Can also be provided via the token payload (see /v3/token).
           example: 'https://partner.example.com/webhook'

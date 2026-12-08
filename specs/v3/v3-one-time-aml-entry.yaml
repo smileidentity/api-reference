@@ -32,7 +32,7 @@ paths:
       requestBody:
         required: true
         description: >-
-          Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id, source_sdk, source_sdk_version) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries and aliases (e.g. countries='["NG","KE"]') and the object fields consent, user_details, metadata, and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
+          Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries and aliases (e.g. countries='["NG","KE"]') and the object fields consent, user_details, metadata, and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
         content:
           multipart/form-data:
             schema:
@@ -408,7 +408,7 @@ paths:
       requestBody:
         required: true
         description: >-
-          Identical to `POST /v3/aml`, except that `callback_url` is optional because no callback is sent. Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id, source_sdk, source_sdk_version) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries and aliases (e.g. countries='["NG","KE"]') and the object fields consent, user_details, metadata, and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
+          Identical to `POST /v3/aml`, except that `callback_url` is optional because no callback is sent. Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries and aliases (e.g. countries='["NG","KE"]') and the object fields consent, user_details, metadata, and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
         content:
           multipart/form-data:
             schema:
@@ -831,14 +831,6 @@ components:
               value:
                 type: string
                 maxLength: 1000
-        source_sdk:
-          type: string
-          description: Source SDK identifier. Can also be provided via the `SmileID-Source-SDK` header.
-          example: android
-        source_sdk_version:
-          type: string
-          description: Source SDK version. Can also be provided via the `SmileID-Source-SDK-Version` header.
-          example: '10.4.2'
     Consent:
       type: object
       required:
