@@ -2049,7 +2049,7 @@ paths:
       requestBody:
         required: true
         description: >-
-          Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries and aliases (e.g. countries='["NG","KE"]') and the object fields consent, user_details, metadata, and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
+          Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries, aliases, metadata and device_details (e.g. countries='["NG","KE"]') and the object fields consent, user_details and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
         content:
           multipart/form-data:
             schema:
@@ -2427,7 +2427,7 @@ paths:
       requestBody:
         required: true
         description: >-
-          Identical to `POST /v3/aml`, except that `callback_url` is optional because no callback is sent. Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries and aliases (e.g. countries='["NG","KE"]') and the object fields consent, user_details, metadata, and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
+          Identical to `POST /v3/aml`, except that `callback_url` is optional because no callback is sent. Sent as multipart/form-data. Scalar fields (full_name, birth_year, strict_match, search_existing_user, user_id) are plain form fields. Non-scalar fields must be sent as JSON-encoded strings in their form part: the array fields countries, aliases, metadata and device_details (e.g. countries='["NG","KE"]') and the object fields consent, user_details and partner_params. Multipart has no native array encoding, so a bare or repeated countries field is rejected — it must be a JSON array string.
         content:
           multipart/form-data:
             schema:
@@ -4975,6 +4975,7 @@ components:
             type: string
         metadata:
           type: array
+          description: Additional metadata entries. Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -4987,6 +4988,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     AddressAcceptedResponse:
       type: object
       required:
@@ -5044,6 +5047,38 @@ components:
           pattern: ^https://
           description: HTTPS URL of the privacy policy notice shown to the user.
           example: https://example.com/privacy
+    DeviceDetails:
+      type: array
+      maxItems: 150
+      description: >-
+        Details of the end user's device, as your server saw them. Send this when you call the API from your own server. Smile ID reads only the entry named `ip`, the IP address of the end user's device, and ignores entries with any other name.
+
+
+        Take the address from the end user's connection to your server, or from a header set by a proxy you control, not from a value the end user's app or browser sends. Send the address on its own, with no port, range or list of addresses. A request is rejected with a 400 when an `ip` value is not a valid IPv4 or IPv6 address, or when it has more than one `ip` entry.
+
+
+        The IP address is recorded with the job and returned in the callback, in `device_signals.device_details`. SmartSelfie Authentication, SmartSelfie Enrollment, SmartSelfie Compare, Biometric KYC and Document Verification jobs also check it against Smile ID's IP blocklist.
+
+
+        In a multipart/form-data request, send this field as a JSON-encoded string. Send either `device_details` or `metadata`, not both: a request with both is rejected.
+      items:
+        type: object
+        required:
+          - name
+          - value
+        properties:
+          name:
+            type: string
+            description: >-
+              The name of the detail. Smile ID reads only `ip`, ignoring case and spaces around the name.
+            example: ip
+          value:
+            type: string
+            description: The value of the detail. For `ip`, one IPv4 or IPv6 address.
+            example: 102.89.1.10
+      example:
+        - name: ip
+          value: 102.89.1.10
     ApiErrorResponse:
       type: object
       required:
@@ -5170,7 +5205,7 @@ components:
             order_id: ORD-12345
         metadata:
           type: array
-          description: Additional metadata entries.
+          description: Additional metadata entries. Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -5183,6 +5218,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     AcceptedResponse:
       type: object
       required:
@@ -5373,7 +5410,7 @@ components:
             order_id: ORD-12345
         metadata:
           type: array
-          description: Additional metadata entries.
+          description: Additional metadata entries. Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -5386,6 +5423,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     MatchVerdict:
       type: string
       description: >-
@@ -5531,7 +5570,10 @@ components:
           nullable: true
           additionalProperties: true
           description: >-
-            Device, fingerprint, location and network signals recorded with the request. Null when the job carried no metadata, and on an errored job.
+            Device, fingerprint, location and network signals recorded with the request. Null on an errored job, and when the job's metadata could not be read and the request sent no `device_details`. `network_connectivity.ip` is the address the request came from: on a call from your server, that is your server's address, so read the end user's IP from `device_details`.
+          properties:
+            device_details:
+              $ref: '#/components/schemas/CallbackDeviceDetails'
         kyc_receipt:
           type: string
           nullable: true
@@ -5563,6 +5605,44 @@ components:
           type: string
           nullable: true
           description: Always null — no job exists for a request rejected at this layer.
+    CallbackDeviceDetails:
+      type: object
+      nullable: true
+      description: >-
+        The IP address sent in the request's `device_details`, and where it was when the job ran. Null when the request sent no `device_details`.
+      properties:
+        ip:
+          type: string
+          description: >-
+            The IP address, in canonical form: IPv6 is lowercased and compressed, and an IPv4-mapped IPv6 address is returned as its IPv4 address. It can differ from the text you sent.
+          example: 102.89.1.10
+        ip_information:
+          type: object
+          nullable: true
+          description: >-
+            Where the IP address was when the job ran. Location data covers IPv4 addresses only, so this is null for an IPv6 address, and when no location was found.
+          properties:
+            city:
+              type: string
+              nullable: true
+            country:
+              type: string
+              nullable: true
+            ip_timezone:
+              type: string
+              nullable: true
+            isp:
+              type: string
+              nullable: true
+            latitude:
+              type: string
+              nullable: true
+            longitude:
+              type: string
+              nullable: true
+            region:
+              type: string
+              nullable: true
     BiometricAuthenticationRequest:
       type: object
       required:
@@ -5659,6 +5739,7 @@ components:
           example: 00112233445566778899aabbccddeeff
         metadata:
           type: array
+          description: Additional metadata entries. Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -5671,6 +5752,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     BiometricEnrollmentRequest:
       type: object
       required:
@@ -5780,7 +5863,8 @@ components:
           example: 00112233445566778899aabbccddeeff
         metadata:
           type: array
-          description: Additional metadata entries (e.g., SDK telemetry, device info).
+          description: >-
+            Additional metadata entries (e.g., SDK telemetry, device info). Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -5793,6 +5877,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     BiometricKycRequest:
       type: object
       required:
@@ -5920,7 +6006,8 @@ components:
           example: 00112233445566778899aabbccddeeff
         metadata:
           type: array
-          description: Additional metadata entries (e.g., SDK telemetry, device info).
+          description: >-
+            Additional metadata entries (e.g., SDK telemetry, device info). Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -5933,6 +6020,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     DocumentVerificationRequest:
       type: object
       required:
@@ -6058,7 +6147,8 @@ components:
           example: 00112233445566778899aabbccddeeff
         metadata:
           type: array
-          description: Additional metadata entries (e.g., SDK telemetry, device info).
+          description: >-
+            Additional metadata entries (e.g., SDK telemetry, device info). Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -6071,6 +6161,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     EnhancedDocumentVerificationRequest:
       type: object
       required:
@@ -6198,7 +6290,8 @@ components:
           example: 00112233445566778899aabbccddeeff
         metadata:
           type: array
-          description: Additional metadata entries (e.g., SDK telemetry, device info).
+          description: >-
+            Additional metadata entries (e.g., SDK telemetry, device info). Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -6211,6 +6304,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     EnhancedKycRequest:
       type: object
       required:
@@ -6313,7 +6408,7 @@ components:
             order_id: ORD-12345
         metadata:
           type: array
-          description: Additional metadata entries.
+          description: Additional metadata entries. Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -6326,6 +6421,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     EnhancedKycResult:
       type: object
       description: >-
@@ -6429,6 +6526,15 @@ components:
           additionalProperties: true
           description: >-
             Fraud risk score and triggered indicator groups. Null on an error outcome, and when no risk was scored.
+        device_signals:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: >-
+            Device, fingerprint, location and network signals recorded with the request. Null on an errored job, and when the job's metadata could not be read and the request sent no `device_details`. `network_connectivity.ip` is the address the request came from: on a call from your server, that is your server's address, so read the end user's IP from `device_details`.
+          properties:
+            device_details:
+              $ref: '#/components/schemas/CallbackDeviceDetails'
         kyc_receipt:
           type: string
           nullable: true
@@ -6747,7 +6853,7 @@ components:
             order_id: ORD-12345
         metadata:
           type: array
-          description: Additional metadata entries.
+          description: Additional metadata entries. Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -6760,6 +6866,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     OneTimeAmlAcceptedResponse:
       type: object
       required:
@@ -6963,7 +7071,10 @@ components:
           nullable: true
           additionalProperties: true
           description: >-
-            Device/network signals captured at submission time. Always `null` for an `error` outcome, and best-effort `null` when no metadata was captured.
+            Device, fingerprint, location and network signals recorded with the request. Null on an errored job, and when the job's metadata could not be read and the request sent no `device_details`. `network_connectivity.ip` is the address the request came from: on a call from your server, that is your server's address, so read the end user's IP from `device_details`.
+          properties:
+            device_details:
+              $ref: '#/components/schemas/CallbackDeviceDetails'
     PhoneVerificationRequest:
       type: object
       required:
@@ -7062,6 +7173,7 @@ components:
             type: string
         metadata:
           type: array
+          description: Additional metadata entries. Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -7074,6 +7186,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     ReplayCallbackRequest:
       type: object
       properties:
@@ -7309,7 +7423,8 @@ components:
           example: 00112233445566778899aabbccddeeff
         metadata:
           type: array
-          description: Additional metadata entries (e.g., SDK telemetry, device info).
+          description: >-
+            Additional metadata entries (e.g., SDK telemetry, device info). Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -7322,6 +7437,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     ResidencyDocumentVerificationCallback:
       type: object
       description: >-
@@ -7797,6 +7914,7 @@ components:
           example: 00112233445566778899aabbccddeeff
         metadata:
           type: array
+          description: Additional metadata entries. Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -7809,6 +7927,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     SmileLinkIdType:
       type: object
       required:

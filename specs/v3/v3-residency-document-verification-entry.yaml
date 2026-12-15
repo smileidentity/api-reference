@@ -410,7 +410,7 @@ components:
           example: '00112233445566778899aabbccddeeff'
         metadata:
           type: array
-          description: Additional metadata entries (e.g., SDK telemetry, device info).
+          description: Additional metadata entries (e.g., SDK telemetry, device info). Send either `metadata` or `device_details`, not both.
           items:
             type: object
             required:
@@ -423,6 +423,8 @@ components:
               value:
                 type: string
                 maxLength: 1000
+        device_details:
+          $ref: '#/components/schemas/DeviceDetails'
     Consent:
       type: object
       required: [granted, granted_at, notice_language, notice_privacy_policy_url]
@@ -479,6 +481,36 @@ components:
           format: date-time
           description: ISO 8601 timestamp of when the verification was created.
           example: '2026-03-10T12:00:00.000Z'
+    DeviceDetails:
+      type: array
+      maxItems: 150
+      description: >-
+        Details of the end user's device, as your server saw them. Send this when you call the API from your own server. Smile ID reads only the entry named `ip`, the IP address of the end user's device, and ignores entries with any other name.
+
+
+        Take the address from the end user's connection to your server, or from a header set by a proxy you control, not from a value the end user's app or browser sends. Send the address on its own, with no port, range or list of addresses. A request is rejected with a 400 when an `ip` value is not a valid IPv4 or IPv6 address, or when it has more than one `ip` entry.
+
+
+        The IP address is recorded with the job and returned in the callback, in `device_signals.device_details`. SmartSelfie Authentication, SmartSelfie Enrollment, SmartSelfie Compare, Biometric KYC and Document Verification jobs also check it against Smile ID's IP blocklist.
+
+
+        In a multipart/form-data request, send this field as a JSON-encoded string. Send either `device_details` or `metadata`, not both: a request with both is rejected.
+      items:
+        type: object
+        required: [name, value]
+        properties:
+          name:
+            type: string
+            description: >-
+              The name of the detail. Smile ID reads only `ip`, ignoring case and spaces around the name.
+            example: ip
+          value:
+            type: string
+            description: The value of the detail. For `ip`, one IPv4 or IPv6 address.
+            example: '102.89.1.10'
+      example:
+        - name: ip
+          value: '102.89.1.10'
     ApiErrorResponse:
       type: object
       required:
