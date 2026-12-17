@@ -64,7 +64,7 @@ paths:
             post:
               summary: Residency Document Verification result callback
               description: >-
-                The standard Document Verification callback body, plus an `additional_documents` array carrying what was read from the visa. Only this product sends that key; plain and Enhanced Document Verification omit it entirely. The array is populated only when the job reaches `clear` or `attention` — on `block` or `error` the key is present but empty, matching how `id_fields` is suppressed on a failed outcome. Only the visa-specific part of the body is specified here; every other field matches the Document Verification callback. It also carries `match_fields`, comparing the visa with the passport; a mismatch blocks the job with reason `cross_document_mismatch` when both fields differ, `cross_document_name_mismatch` when the visa carries only a name and it differs, or `cross_document_id_number_mismatch` when the visa carries only an ID number and it differs.
+                The standard Document Verification callback body, plus an `additional_documents` array carrying what was read from the visa. Only this product sends that key; plain and Enhanced Document Verification omit it entirely. The array is fully populated only when the job reaches `clear` or `attention`. On `block` it holds one entry with only `image_link` set, because the extracted visa data is suppressed like `id_fields` but the submitted image is kept, like `image_links`. On `error` the key is present but empty. Only the visa-specific part of the body is specified here; every other field matches the Document Verification callback. It also carries `match_fields`, comparing the visa with the passport; a mismatch blocks the job with reason `cross_document_mismatch` when both fields differ, `cross_document_name_mismatch` when the visa carries only a name and it differs, or `cross_document_id_number_mismatch` when the visa carries only an ID number and it differs.
 
 
                 The reason says which document caused the outcome. `document_check_failed`, `document_expired` and `document_copy_detected` are about the passport alone. A rejected visa blocks with `visa_check_failed`. An expired visa returns `attention` with `visa_expired`, and a photocopied visa with `visa_copy_detected`. When both documents have expired the reason is `document_visa_expired`, and when both are photocopies it is `document_visa_copy_detected`. Expiry is reported ahead of a photocopy.
@@ -104,11 +104,23 @@ paths:
                               id_value: Doe
                               visa_value: John D.
                       blocked:
-                        summary: Suppressed on a non-clear outcome
+                        summary: Visa data suppressed, image kept on a block
                         value:
                           status: block
                           product: residency_document_verification
-                          additional_documents: []
+                          additional_documents:
+                            - image_link: >-
+                                https://smile-results.s3.eu-west-1.amazonaws.com/.../SID_Visa.jpg?...
+                              full_name: null
+                              id_number: null
+                              issued_at: null
+                              issuance_date: null
+                              expiry:
+                                expiry_date: null
+                                expiry_period_in_months: null
+                              conditions: null
+                              no_of_entries: null
+                              document_primary_id: null
               responses:
                 '200':
                   description: Callback received and acknowledged by the partner endpoint.
@@ -540,7 +552,7 @@ components:
         additional_documents:
           type: array
           description: >-
-            Documents read alongside the one that identifies the job. Present only on this product, and populated only when `status` is `clear` or `attention`. Empty on any other outcome, or when nothing could be read from the visa.
+            Documents read alongside the one that identifies the job. Present only on this product. Fully populated when `status` is `clear` or `attention`. On `block` it holds one entry with only `image_link` set. Empty on `error`, or when nothing could be read from the visa.
           items:
             $ref: '#/components/schemas/AdditionalDocument'
         match_fields:
@@ -581,7 +593,8 @@ components:
           example: A000000X
     AdditionalDocument:
       type: object
-      description: A document read alongside the one that identifies the job.
+      description: >-
+        A document read alongside the one that identifies the job. On a `block` outcome only `image_link` is set and every other field is null because the details are withheld, not because they could not be read.
       properties:
         image_link:
           type: string
@@ -630,7 +643,7 @@ components:
           description: Conditions or restrictions printed on the document, verbatim.
         no_of_entries:
           type: string
-          enum: [single, multiple, other]
+          enum: [single, multiple, other, null]
           nullable: true
           description: Null when the document carries no entries field, or names something outside this list.
           example: multiple
