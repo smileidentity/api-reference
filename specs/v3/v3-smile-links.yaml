@@ -476,6 +476,7 @@ paths:
         '403':
           description: |
             Access denied. Possible causes:
+            - The token is a Smile Link session token.
             - Production is not enabled for the account.
             - IP address is on the blocklist or not in the partner's allowlist.
           content:
